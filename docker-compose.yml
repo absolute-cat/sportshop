@@ -1,0 +1,31 @@
+services:
+  db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "Str0ng_Passw0rd"
+    ports:
+      - "1433:1433"
+    volumes:
+      - sqldata:/var/opt/mssql
+
+  api:
+    build: ./backend/SportShop.Api
+    environment:
+      ConnectionStrings__Default: "Server=db,1433;Database=SportShop;User Id=sa;Password=Str0ng_Passw0rd;TrustServerCertificate=True"
+      Jwt__Key: "docker-secret-key-change-me-in-production-9876543210"
+    depends_on:
+      - db
+    restart: on-failure
+    ports:
+      - "5000:8080"
+
+  web:
+    build: ./frontend
+    depends_on:
+      - api
+    ports:
+      - "8080:80"
+
+volumes:
+  sqldata:
