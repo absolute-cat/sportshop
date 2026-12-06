@@ -2,110 +2,53 @@ using System.ComponentModel.DataAnnotations;
 
 namespace SportShop.Api.Dtos;
 
-// ---------- Вхідні DTO (з валідацією) ----------
-public class RegisterDto
-{
-    [Required(ErrorMessage = "Вкажіть email"), EmailAddress(ErrorMessage = "Некоректний email"), MaxLength(200)]
-    public string Email { get; set; } = "";
-    [Required(ErrorMessage = "Вкажіть пароль"), MinLength(6, ErrorMessage = "Пароль має містити щонайменше 6 символів"), MaxLength(100)]
-    public string Password { get; set; } = "";
-    [Required(ErrorMessage = "Вкажіть ім'я"), MaxLength(100)]
-    public string FirstName { get; set; } = "";
-    [Required(ErrorMessage = "Вкажіть прізвище"), MaxLength(100)]
-    public string LastName { get; set; } = "";
-    [MaxLength(30)] public string Phone { get; set; } = "";
-}
+public record RegisterDto([Required, EmailAddress] string Email, [Required, MinLength(6)] string Password, [Required] string FirstName, [Required] string LastName, string? Phone);
+public record LoginDto([Required, EmailAddress] string Email, [Required] string Password);
+public record AuthResponseDto(string Token, string Role, string FirstName, string LastName, int UserId);
 
-public class LoginDto
-{
-    [Required(ErrorMessage = "Вкажіть email")] public string Email { get; set; } = "";
-    [Required(ErrorMessage = "Вкажіть пароль")] public string Password { get; set; } = "";
-}
+public record CategoryDto(int Id, string Name, string Slug, int? ParentId, int ProductCount);
+public record CreateCategoryDto([Required] string Name, int? ParentId);
 
-public class UpdateProfileDto
-{
-    [Required(ErrorMessage = "Вкажіть ім'я"), MaxLength(100)] public string FirstName { get; set; } = "";
-    [Required(ErrorMessage = "Вкажіть прізвище"), MaxLength(100)] public string LastName { get; set; } = "";
-    [MaxLength(30)] public string Phone { get; set; } = "";
-}
+public record BrandDto(int Id, string Name);
+public record CreateBrandDto([Required] string Name);
 
-public class ChangePasswordDto
-{
-    [Required(ErrorMessage = "Вкажіть поточний пароль")] public string CurrentPassword { get; set; } = "";
-    [Required, MinLength(6, ErrorMessage = "Новий пароль має містити щонайменше 6 символів"), MaxLength(100)]
-    public string NewPassword { get; set; } = "";
-}
+public record AttributeDefinitionDto(int Id, string Name, string DataType, bool IsFilterable);
+public record AttributeValueDto(int Id, int AttributeDefinitionId, string Value);
 
-public class ProductQuery
-{
-    public string? Search { get; set; }
-    public int[]? Category { get; set; }
-    public string[]? Brand { get; set; }
-    public string? Size { get; set; }
-    public decimal? MinPrice { get; set; }
-    public decimal? MaxPrice { get; set; }
-    public string? Sort { get; set; }
-    public int Page { get; set; } = 1;
-    public int PageSize { get; set; } = 12;
-}
+public record ProductImageDto(int Id, string Url, int SortOrder);
+public record VariantAttributeDto(int AttributeDefinitionId, string AttributeName, int AttributeValueId, string Value);
+public record ProductVariantDto(int Id, string Sku, decimal Price, decimal? SalePrice, int Stock, bool IsActive, List<VariantAttributeDto> Attributes);
+public record ProductAttributeDto(int AttributeDefinitionId, string AttributeName, int AttributeValueId, string Value);
 
-public class ProductSaveDto
-{
-    [Required(ErrorMessage = "Вкажіть назву"), MaxLength(200)] public string Name { get; set; } = "";
-    [MaxLength(100)] public string Brand { get; set; } = "";
-    public string Description { get; set; } = "";
-    [Range(0.01, 10000000, ErrorMessage = "Ціна має бути більшою за 0")] public decimal Price { get; set; }
-    [Range(0, 100000, ErrorMessage = "Кількість має бути від 0")] public int Stock { get; set; }
-    [MaxLength(500)] public string Image { get; set; } = "📦";
-    public string Sizes { get; set; } = "";
-    public string Colors { get; set; } = "";
-    public string Characteristics { get; set; } = "";
-    public bool IsPopular { get; set; }
-    [Range(1, int.MaxValue, ErrorMessage = "Оберіть категорію")] public int CategoryId { get; set; }
-}
+public record ProductDto(int Id, string Name, string Description, int? BrandId, string? BrandName, int CategoryId, string CategoryName, int? SellerId, string Status, string? RejectionReason, decimal Price, decimal? SalePrice, double Rating, int ReviewsCount, bool IsPopular, bool IsNew, bool IsHit, DateTime CreatedAt, List<ProductImageDto> Images, List<ProductVariantDto> Variants, List<ProductAttributeDto> Attributes);
+public record ProductListDto(int Id, string Name, string? BrandName, int CategoryId, string CategoryName, decimal Price, decimal? SalePrice, double Rating, int ReviewsCount, bool IsPopular, bool IsNew, bool IsHit, string? ImageUrl, int TotalStock);
 
-public class CategorySaveDto
-{
-    [Required(ErrorMessage = "Вкажіть назву категорії"), MaxLength(100)] public string Name { get; set; } = "";
-}
+public record CreateProductDto([Required] string Name, string Description, int CategoryId, int? BrandId, decimal Price, decimal? SalePrice, List<string> Images, List<ProductAttributeDto> Attributes, List<CreateVariantDto> Variants);
+public record CreateVariantDto(string Sku, decimal Price, decimal? SalePrice, int Stock, List<VariantAttributeDto> Attributes);
 
-public class OrderItemCreateDto
-{
-    public int ProductId { get; set; }
-    [Range(1, 100, ErrorMessage = "Кількість має бути від 1 до 100")] public int Quantity { get; set; }
-    public string? Size { get; set; }
-    public string? Color { get; set; }
-}
+public record CreateReviewDto(int Rating, string Text);
+public record ReviewDto(int Id, int ProductId, int UserId, string UserName, int Rating, string Text, bool IsVerifiedPurchase, DateTime CreatedAt);
 
-public class OrderCreateDto
-{
-    [Required(ErrorMessage = "Вкажіть ім'я"), MaxLength(100)] public string FirstName { get; set; } = "";
-    [Required(ErrorMessage = "Вкажіть прізвище"), MaxLength(100)] public string LastName { get; set; } = "";
-    [Required(ErrorMessage = "Вкажіть телефон"), MaxLength(30)] public string Phone { get; set; } = "";
-    [Required(ErrorMessage = "Вкажіть email"), EmailAddress(ErrorMessage = "Некоректний email")] public string Email { get; set; } = "";
-    [Required] public string DeliveryMethod { get; set; } = "";
-    [MaxLength(100)] public string City { get; set; } = "";
-    [MaxLength(300)] public string Address { get; set; } = "";
-    [Required] public string PaymentMethod { get; set; } = "";
-    [Required, MinLength(1, ErrorMessage = "Кошик порожній")] public List<OrderItemCreateDto> Items { get; set; } = new();
-}
+public record CartItemDto(int Id, int ProductId, string ProductName, string? ImageUrl, int? VariantId, string? VariantInfo, decimal UnitPrice, int Quantity, int MaxStock);
+public record AddCartDto(int ProductId, int? VariantId, int Quantity);
 
-public class StatusDto { [Required] public string Status { get; set; } = ""; }
+public record WishlistDto(int Id, int ProductId, string ProductName, string? ImageUrl, decimal Price, decimal? SalePrice);
 
-// ---------- Вихідні DTO ----------
-public record UserDto(int Id, string Email, string FirstName, string LastName, string Phone, string Role);
-public record AuthResponse(string Token, UserDto User);
-public record CategoryDto(int Id, string Name, int ProductCount);
-public record ProductDto(int Id, string Name, string Description, string Brand, decimal Price, int Stock, string Image,
-    string[] Sizes, string[] Colors, string Characteristics, double Rating, int ReviewsCount, bool IsPopular,
-    int CategoryId, string CategoryName);
-public record PagedResult<T>(List<T> Items, int Total, int Page, int PageSize);
-public record OrderItemDto(int? ProductId, string ProductName, decimal UnitPrice, int Quantity, string? Size, string? Color);
-public record OrderDto(int Id, DateTime CreatedAt, string Status, string FirstName, string LastName, string Phone, string Email,
-    string DeliveryMethod, string City, string Address, string PaymentMethod, decimal DeliveryCost, decimal Total,
-    List<OrderItemDto> Items);
-public record AdminUserDto(int Id, string Email, string FirstName, string LastName, string Phone, string Role,
-    DateTime CreatedAt, int OrdersCount);
-public record DayStat(string Date, int Orders, decimal Revenue);
-public record StatsDto(int OrdersCount, decimal Revenue, int UsersCount, int ProductsCount, int ItemsSold,
-    List<DayStat> Last7Days, List<OrderDto> RecentOrders);
+public record OrderItemDto(int Id, int? ProductId, string ProductName, string? VariantInfo, decimal UnitPrice, int Quantity);
+public record OrderDto(int Id, int UserId, string UserName, DateTime CreatedAt, string Status, string FirstName, string LastName, string Phone, string Email, string DeliveryMethod, string City, string Address, string PaymentMethod, decimal DeliveryCost, decimal Discount, decimal Total, string? CouponCode, List<OrderItemDto> Items, List<OrderStatusHistoryDto> History);
+public record OrderStatusHistoryDto(int Id, string Status, DateTime ChangedAt, string? Note);
+public record CreateOrderDto(string FirstName, string LastName, string Phone, string Email, string DeliveryMethod, string City, string Address, string PaymentMethod, string? CouponCode);
+
+public record CouponDto(int Id, string Code, string Type, decimal Value, decimal MinOrderAmount, DateTime StartDate, DateTime EndDate, int? MaxUses, int UsedCount, int? MaxUsesPerUser, bool IsActive);
+public record CreateCouponDto(string Code, string Type, decimal Value, decimal MinOrderAmount, DateTime StartDate, DateTime EndDate, int? MaxUses, int? MaxUsesPerUser, bool IsActive);
+
+public record BannerDto(int Id, string Title, string Subtitle, string ImageUrl, string LinkUrl, int SortOrder, bool IsActive);
+public record CreateBannerDto(string Title, string Subtitle, string ImageUrl, string LinkUrl, int SortOrder, bool IsActive);
+
+public record BlogCategoryDto(int Id, string Name);
+public record BlogPostDto(int Id, string Title, string Summary, string Content, string ImageUrl, int? CategoryId, string? CategoryName, DateTime PublishedAt, bool IsPublished);
+public record CreateBlogPostDto(string Title, string Summary, string Content, string ImageUrl, int? CategoryId, bool IsPublished);
+
+public record AdminStatsDto(int TotalOrders, decimal TotalRevenue, int TotalCustomers, int TotalProducts, int TotalSellers, int PendingModeration, int LowStock);
+public record UpdateOrderStatusDto(string Status, string? Note);
+public record ModerateProductDto(string Action, string? Reason);

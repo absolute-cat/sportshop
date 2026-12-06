@@ -1,41 +1,41 @@
-import { useEffect, useState } from 'react';
-import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth';
 import { useCart } from '../cart';
 
 export default function Layout() {
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
   const { count } = useCart();
   const nav = useNavigate();
-  const { pathname } = useLocation();
-  const [q, setQ] = useState('');
-  const [open, setOpen] = useState(false);
-
-  useEffect(() => { window.scrollTo(0, 0); setOpen(false); }, [pathname]);
-
   return (
     <>
       <header className="header">
-        <div className="container header-in">
-          <Link to="/" className="logo">SPORT<span>SHOP</span></Link>
-          <nav className={'nav' + (open ? ' open' : '')}>
-            <NavLink to="/" end>Головна</NavLink>
-            <NavLink to="/catalog">Каталог</NavLink>
-            <NavLink to="/about">Про нас</NavLink>
-            {user?.role === 'Admin' && <NavLink to="/admin">Адмін-панель</NavLink>}
+        <div className="container header-inner">
+          <Link to="/" className="logo">SPORTSHOP</Link>
+          <nav className="nav">
+            <Link to="/catalog">Каталог</Link>
+            <Link to="/about">Про нас</Link>
           </nav>
-          <form className="hsearch" onSubmit={e => { e.preventDefault(); nav('/catalog?search=' + encodeURIComponent(q.trim())); }}>
-            <input value={q} onChange={e => setQ(e.target.value)} placeholder="Пошук товарів…" aria-label="Пошук" />
-          </form>
-          <Link to="/cart" className="icon-btn cart-btn" aria-label="Кошик">🛒{count > 0 && <b className="cnt">{count}</b>}</Link>
-          {user
-            ? <Link to="/account" className="icon-btn" aria-label="Особистий кабінет" title={user.firstName}>👤</Link>
-            : <Link to="/login" className="btn small">Увійти</Link>}
-          <button className="icon-btn burger" onClick={() => setOpen(!open)} aria-label="Меню">☰</button>
+          <input className="input search" placeholder="Пошук товарів..." onKeyDown={e => { if (e.key === 'Enter') nav('/catalog?search=' + encodeURIComponent((e.target as HTMLInputElement).value)); }} />
+          <Link to="/wishlist">♥</Link>
+          <Link to="/cart">Кошик <span className="cart-badge">{count}</span></Link>
+          {user ? (
+            <>
+              <Link to="/account">{user.firstName}</Link>
+              {user.role !== 'Customer' && <Link to={user.role === 'Admin' ? '/admin' : '/seller'}>Панель</Link>}
+              <button className="btn secondary" onClick={logout}>Вихід</button>
+            </>
+          ) : (
+            <Link to="/login" className="btn">Увійти</Link>
+          )}
         </div>
       </header>
-      <main className="container main"><Outlet /></main>
-      <footer className="footer"><div className="container">© 2026 SPORTSHOP — магазин спортивних товарів</div></footer>
+      <main><Outlet /></main>
+      <footer className="footer">
+        <div className="container">
+          <p>© 2026 SPORTSHOP. Всі права захищені.</p>
+          <p>Контакти: info@sportshop.com | +380 44 123 45 67</p>
+        </div>
+      </footer>
     </>
   );
 }

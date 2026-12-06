@@ -1,34 +1,37 @@
-import { createContext, ReactNode, useContext, useEffect, useState } from 'react';
-import { api, getToken, setToken } from './api';
-import type { User } from './types';
+import { createContext, useContext, useEffect, useState } from 'react';
 
-interface RegisterData { email: string; password: string; firstName: string; lastName: string; phone: string }
-interface AuthResp { token: string; user: User }
-interface Ctx {
-  user: User | null;
-  loading: boolean;
-  login: (email: string, password: string) => Promise<User>;
-  register: (d: RegisterData) => Promise<User>;
-  logout: () => void;
-  setUser: (u: User) => void;
+export type Role = 'Customer' | 'Seller' | 'Admin';
+
+export interface User {
+  id: number; email: string; firstName: string; lastName: string; role: Role; token: string;
 }
 
-const AuthContext = createContext<Ctx>(null!);
-export const useAuth = () => useContext(AuthContext);
+interface AuthCtx { user: User | null; login: (u: User) => void; logout: () => void; }
+const Ctx = createContext<AuthCtx>({ user: null, login: () => {}, logout: () => {} });
 
-export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(!!getToken());
+export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const [user, setUser] = useState<User | null>(() => {
+    const raw = localStorage.getItem('user');
+    return raw ? JSON.parse(raw) : null;
+  });
+  const login = (u: User) => { localStorage.setItem('user', JSON.stringify(u)); setUser(u); };
+  const logout = () => { localStorage.removeItem('user'); setUser(null); };
+  return <Ctx.Provider value={{ user, login, logout }}>{children}</Ctx.Provider>;
+}
+export const useAuth = () => useContext(Ctx);
 
-  useEffect(() => {
-    if (!getToken()) return;
-    api.get<User>('/profile').then(setUser).catch(() => setToken(null)).finally(() => setLoading(false));
-  }, []);
-
-  const finish = (r: AuthResp) => { setToken(r.token); setUser(r.user); return r.user; };
-  const login = async (email: string, password: string) => finish(await api.post<AuthResp>('/auth/login', { email, password }));
-  const register = async (d: RegisterData) => finish(await api.post<AuthResp>('/auth/register', d));
-  const logout = () => { setToken(null); setUser(null); };
-
-  return <AuthContext.Provider value={{ user, loading, login, register, logout, setUser }}>{children}</AuthContext.Provider>;
+export async function api<T = any>(path: string, init?: RequestInit): Promise<T> {
+  const u = localStorage.getItem('user');
+  const token = u ? JSON.parse(u).token : null;
+  const res = await fetch('/api' + path, {
+    ...init,
+    headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(init?.headers || {}) },
+  });
+  if (!res.ok) {
+    let msg = 'Помилка запиту';
+    try { const j = await res.json(); msg = j.message || msg; } catch {}
+    throw new Error(msg);
+  }
+  if (res.status === 204) return undefined as T;
+  return res.json();
 }

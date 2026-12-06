@@ -1,10 +1,11 @@
 import { Route, Routes } from 'react-router-dom';
 import Layout from './components/Layout';
 import RequireAuth from './components/RequireAuth';
-import { About, Catalog, Home, NotFound, ProductPage } from './pages/Shop';
+import { About, Catalog, Home, NotFound, ProductPage, ProductCard } from './pages/Shop';
 import { CartPage, Checkout, OrderDone } from './pages/Checkout';
 import { Account, Login, Register } from './pages/Account';
-import { AdminCategories, AdminLayout, AdminOrders, AdminProducts, AdminUsers, Dashboard } from './pages/Admin';
+import { AdminCategories, AdminLayout, AdminOrders, AdminProducts, AdminUsers, Dashboard, AdminModeration, AdminCoupons, AdminBanners, AdminBlog } from './pages/Admin';
+import { SellerDashboard, SellerProducts } from './pages/Seller';
 
 export default function App() {
   return (
@@ -31,7 +32,16 @@ export default function App() {
             <Route path="categories" element={<AdminCategories />} />
             <Route path="orders" element={<AdminOrders />} />
             <Route path="users" element={<AdminUsers />} />
+            <Route path="moderation" element={<AdminModeration />} />
+            <Route path="coupons" element={<AdminCoupons />} />
+            <Route path="banners" element={<AdminBanners />} />
+            <Route path="blog" element={<AdminBlog />} />
           </Route>
+        </Route>
+
+        <Route path="/seller" element={<RequireAuth />}>
+          <Route index element={<SellerDashboard />} />
+          <Route path="products" element={<SellerProducts />} />
         </Route>
 
         <Route path="*" element={<NotFound />} />

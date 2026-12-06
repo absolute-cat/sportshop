@@ -6,23 +6,27 @@ using SportShop.Api.Models;
 
 namespace SportShop.Api.Services;
 
-public class TokenService(IConfiguration cfg)
+public class TokenService(IConfiguration config)
 {
-    public string Create(User user)
+    public string CreateToken(User user)
     {
-        var claims = new[]
+        var jwt = config.GetSection("Jwt");
+        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt["Key"]!));
+        var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
+        var claims = new List<Claim>
         {
-            new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
-            new Claim(ClaimTypes.Email, user.Email),
-            new Claim(ClaimTypes.Role, user.Role)
+            new(ClaimTypes.NameIdentifier, user.Id.ToString()),
+            new(ClaimTypes.Email, user.Email),
+            new(ClaimTypes.GivenName, user.FirstName),
+            new(ClaimTypes.Surname, user.LastName),
+            new(ClaimTypes.Role, user.Role.ToString()),
         };
-        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(cfg["Jwt:Key"]!));
         var token = new JwtSecurityToken(
-            issuer: cfg["Jwt:Issuer"],
-            audience: cfg["Jwt:Audience"],
+            issuer: jwt["Issuer"],
+            audience: jwt["Audience"],
             claims: claims,
-            expires: DateTime.UtcNow.AddHours(8),
-            signingCredentials: new SigningCredentials(key, SecurityAlgorithms.HmacSha256));
+            expires: DateTime.UtcNow.AddDays(7),
+            signingCredentials: creds);
         return new JwtSecurityTokenHandler().WriteToken(token);
     }
 }

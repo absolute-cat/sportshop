@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using SportShop.Api.Data;
@@ -7,36 +8,37 @@ using SportShop.Api.Services;
 
 namespace SportShop.Api.Controllers;
 
-[ApiController, Route("api/auth")]
+[ApiController]
+[Route("api/auth")]
 public class AuthController(AppDbContext db, TokenService tokens) : ControllerBase
 {
     [HttpPost("register")]
-    public async Task<ActionResult<AuthResponse>> Register(RegisterDto dto)
+    public async Task<ActionResult<AuthResponseDto>> Register(RegisterDto dto)
     {
-        var email = dto.Email.Trim().ToLowerInvariant();
-        if (await db.Users.AnyAsync(u => u.Email == email))
-            return BadRequest(new { message = "Користувач з такою поштою вже зареєстрований" });
+        if (await db.Users.AnyAsync(u => u.Email == dto.Email))
+            return BadRequest(new { message = "Користувач з таким email вже існує" });
 
         var user = new User
         {
-            Email = email,
+            Email = dto.Email,
             PasswordHash = BCrypt.Net.BCrypt.HashPassword(dto.Password),
-            FirstName = dto.FirstName.Trim(),
-            LastName = dto.LastName.Trim(),
-            Phone = dto.Phone.Trim()
+            FirstName = dto.FirstName,
+            LastName = dto.LastName,
+            Phone = dto.Phone ?? "",
+            Role = UserRole.Customer,
         };
         db.Users.Add(user);
         await db.SaveChangesAsync();
-        return new AuthResponse(tokens.Create(user), user.ToDto());
+        return new AuthResponseDto(tokens.CreateToken(user), user.Role.ToString(), user.FirstName, user.LastName, user.Id);
     }
 
     [HttpPost("login")]
-    public async Task<ActionResult<AuthResponse>> Login(LoginDto dto)
+    public async Task<ActionResult<AuthResponseDto>> Login(LoginDto dto)
     {
-        var email = dto.Email.Trim().ToLowerInvariant();
-        var user = await db.Users.FirstOrDefaultAsync(u => u.Email == email);
-        if (user is null || !BCrypt.Net.BCrypt.Verify(dto.Password, user.PasswordHash))
+        var user = await db.Users.FirstOrDefaultAsync(u => u.Email == dto.Email);
+        if (user is null || !user.IsActive || !BCrypt.Net.BCrypt.Verify(dto.Password, user.PasswordHash))
             return Unauthorized(new { message = "Невірний email або пароль" });
-        return new AuthResponse(tokens.Create(user), user.ToDto());
+
+        return new AuthResponseDto(tokens.CreateToken(user), user.Role.ToString(), user.FirstName, user.LastName, user.Id);
     }
 }
